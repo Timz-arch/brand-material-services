@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>授权证书生成 - DEGSON</title>
+<style>
+:root {
+  --sidebar-w: 280px;
+  --topbar-h: 72px;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --panel: #fbfcfd;
+  --ink: #151922;
+  --ink-soft: #4e5868;
+  --muted: #8a94a5;
+  --line: #e2e7ee;
+  --brand: #e60013;
+  --green: #5bb531;
+  --sidebar: #252b28;
+  --sidebar-hover: #1f2422;
+  --radius: 16px;
+  --shadow: 0 10px 32px rgba(22, 30, 42, .08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(91,181,49,.10), transparent 32rem),
+    linear-gradient(180deg, #f7f9fb 0%, var(--bg) 58%, #eef2f5 100%);
+  color: var(--ink);
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+.sidebar-title {
+  min-height: var(--topbar-h);
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-title strong {
+  display: block;
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+.sidebar-title span {
+  display: block;
+  margin-top: 4px;
+  color: rgba(255,255,255,.42);
+  font-size: 11px;
+}
+.sidebar-section {
+  padding: 22px 14px 8px;
+  color: rgba(255,255,255,.34);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  margin: 2px 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: rgba(255,255,255,.68);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sidebar-item:hover { background: var(--sidebar-hover); color: #fff; }
+.sidebar-item.active {
+  background: rgba(230,0,19,.16);
+  color: #fff;
+}
+.nav-icon, .card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.sidebar-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.10);
+  color: rgba(255,255,255,.44);
+  font-size: 9px;
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding: 18px 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  color: rgba(255,255,255,.30);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.topbar {
+  position: fixed;
+  left: var(--sidebar-w);
+  right: 0;
+  top: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 30px;
+  background: rgba(255,255,255,.86);
+  border-bottom: 1px solid rgba(226,231,238,.86);
+  backdrop-filter: blur(14px);
+  z-index: 10;
+}
+.crumb {
+  color: var(--muted);
+  font-size: 13px;
+}
+.crumb strong { color: var(--ink-soft); }
+.topbar-spacer { flex: 1; }
+.status-pill {
+  padding: 5px 12px;
+  border: 1px solid #f2d7a3;
+  border-radius: 999px;
+  background: #fff8e9;
+  color: #91660f;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.page {
+  margin-left: var(--sidebar-w);
+  padding: calc(var(--topbar-h) + 28px) 30px 40px;
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+.hero h1 {
+  margin: 0 0 7px;
+  font-size: 26px;
+  letter-spacing: -.04em;
+}
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.hero-note {
+  align-self: flex-start;
+  min-width: 210px;
+  padding: 12px 14px;
+  border: 1px solid #d9ead2;
+  border-radius: 14px;
+  background: #f3fbef;
+  color: #356c25;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.module-stack {
+  display: grid;
+  gap: 20px;
+}
+.module-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  gap: 20px;
+  align-items: stretch;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid rgba(226,231,238,.9);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.card-icon {
+  width: 34px;
+  height: 34px;
+  color: var(--brand);
+  background: #fff4f5;
+}
+.card-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.card-header p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.card-body { padding: 20px; }
+
+.steps {
+  display: grid;
+  gap: 14px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+}
+.step-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #f1f4f7;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 900;
+}
+.step.done .step-mark { background: #eef9ea; color: #347b20; }
+.step.active .step-mark { background: var(--ink); color: #fff; }
+.step-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 900;
+}
+.step-desc {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 15px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.btn-outline {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink-soft);
+}
+.btn-outline:hover { background: #f8fafc; }
+.btn-primary {
+  width: 100%;
+  min-height: 46px;
+  background: linear-gradient(135deg, #202630 0%, #11151c 100%);
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(17,21,28,.18);
+}
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.format-box {
+  margin-top: 11px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.format-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.format-table th, .format-table td {
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.format-table th {
+  background: #eef2f6;
+  color: var(--ink-soft);
+  font-weight: 900;
+}
+.format-table td { color: var(--ink-soft); }
+
+.upload-zone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 124px;
+  padding: 18px;
+  border: 1.5px dashed #cbd5df;
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(91,181,49,.08), transparent 46%),
+    #fbfcfd;
+  text-align: center;
+  cursor: pointer;
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--green);
+  background-color: #f6fbf3;
+}
+.upload-zone input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.upload-label {
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 900;
+}
+.upload-hint {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.file-chip {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid #c8eac0;
+  border-radius: 12px;
+  background: #f3fbef;
+  color: #347b20;
+  font-size: 12px;
+  font-weight: 900;
+}
+.file-chip.show { display: flex; }
+.file-chip .pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dff4d8;
+  font-size: 10px;
+}
+
+.progress {
+  display: none;
+  gap: 7px;
+  margin-top: 12px;
+}
+.progress.show { display: grid; }
+.progress-label { color: var(--muted); font-size: 11px; }
+.progress-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--line);
+}
+.progress-fill {
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), #8bd65b);
+  transition: width .32s ease;
+}
+.alert {
+  display: none;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.alert.show { display: block; }
+.alert-ok { border: 1px solid #c8eac0; background: #f3fbef; color: #347b20; }
+.alert-err { border: 1px solid #fecaca; background: #fff1f2; color: #b91c1c; }
+
+.preview-card {
+  display: flex;
+  flex-direction: column;
+}
+.preview-frame {
+  flex: 1;
+  padding: 16px;
+  background:
+    linear-gradient(135deg, #eef4ea, #f8fafc 44%, #eef2f6);
+}
+.preview-frame img {
+  display: block;
+  width: 100%;
+  max-height: 620px;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 18px 38px rgba(15,23,42,.16);
+  background: #fff;
+}
+.specs {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px 18px;
+}
+.spec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.spec-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.spec-row strong { color: var(--ink-soft); }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #eef9ea;
+  color: #347b20;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+@media (max-width: 1180px) {
+  .module-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { display: none; }
+  .topbar { left: 0; padding: 0 18px; }
+  .page { padding: calc(var(--topbar-h) + 20px) 16px 28px; }
+  .hero { display: block; }
+  .hero-note { margin-top: 14px; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-title">
+    <strong>品牌物料服务平台</strong>
+    <span>DEGSON 内部自动化</span>
+  </div>
+  <div class="sidebar-section">物料制作</div>
+  <a class="sidebar-item" href="/">
+    <span class="nav-icon">DC</span>
+    <span>会议桌卡</span>
+  </a>
+  <a class="sidebar-item active" href="/certificate">
+    <span class="nav-icon">AU</span>
+    <span>授权证书</span>
+  </a>
+  <div class="sidebar-footer">统一模板、批量生成、按需打印。</div>
+</aside>
+
+<header class="topbar">
+  <div class="crumb">品牌物料服务平台 / <strong>授权证书</strong></div>
+  <div class="topbar-spacer"></div>
+  <span class="status-pill">内部系统</span>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div>
+      <h1>授权证书生成</h1>
+      <p>下载对应 Excel 模板，填写后上传生成 A4 矢量 PDF。中文与英文证书分区处理，预览和操作一一对应。</p>
+    </div>
+    <div class="hero-note">生成文字会转为矢量曲线，适合直接打印和交付。</div>
+  </section>
+
+  <section class="module-stack">
+    <div class="module-row">
+      <article class="card" data-mode="cn">
+        <div class="card-header">
+          <span class="card-icon">CN</span>
+          <div>
+            <h2>中文证书生成</h2>
+            <p>授权编号、授权公司、授权客户、有效期</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="steps">
+            <div class="step done">
+              <span class="step-mark">01</span>
+              <div>
+                <p class="step-title">下载并填写中文 Excel 模板</p>
+                <p class="step-desc">第 1 行为标题行，从第 2 行起逐行填写，每行生成 1 页中文授权证书。</p>
+                <button class="btn btn-outline" onclick="downloadTpl('cn')">下载中文模板</button>
+                <div class="format-box">
+                  <table class="format-table">
+                    <tr><th>A 授权编号</th><th>B 授权公司</th><th>C 授权客户</th><th>D 有效期</th></tr>
+                    <tr><td>CNG001</td><td>浙江一一工程技术有限公司</td><td>浙江三三有限公司</td><td>2026年01月01日至2026年12月31日</td></tr>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="step active">
+              <span class="step-mark">02</span>
+              <div>
+                <p class="step-title">上传填好的中文 Excel</p>
+                <p class="step-desc">支持 .xlsx / .xls，系统会按模板固定位置生成证书内容。</p>
+                <div class="upload-zone" data-drop="cn">
+                  <input type="file" accept=".xlsx,.xls" onchange="handleFile(event,'cn')">
+                  <div>
+                    <div class="upload-label">点击选择文件，或拖拽至此</div>
+                    <div class="upload-hint">中文格式.xlsx</div>
+                  </div>
+                </div>
+                <div class="file-chip" id="fileChip-cn"><span>已选择</span><span id="fileName-cn"></span><span class="pill">Excel</span></div>
+              </div>
+            </div>
+            <div class="step" id="stepGen-cn">
+              <span class="step-mark">03</span>
+              <div>
+                <p class="step-title">生成并下载 PDF</p>
+                <p class="step-desc">多行数据会按顺序生成多页 A4 证书，并打包为一个 PDF。</p>
+                <button class="btn btn-primary" id="genBtn-cn" onclick="generateCert('cn')" disabled>立即生成中文证书 PDF</button>
+                <div class="progress" id="prog-cn"><div class="progress-label" id="progLabel-cn">正在生成...</div><div class="progress-track"><div class="progress-fill" id="progFill-cn"></div></div></div>
+                <div class="alert alert-ok" id="alertOK-cn"><strong>生成成功</strong><br><span id="alertMsg-cn"></span></div>
+                <div class="alert alert-err" id="alertErr-cn"><span id="alertErrMsg-cn"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="card preview-card">
+        <div class="card-header">
+          <span class="card-icon">PV</span>
+          <div>
+            <h2>中文证书预览</h2>
+            <p>用于核对版式、字段位置和打印效果</p>
+          </div>
+        </div>
+        <div class="preview-frame"><img src="/certificate-preview/cn" alt="中文授权证书预览"></div>
+        <div class="specs">
+          <div class="spec-row"><span>输出尺寸</span><strong>A4</strong></div>
+          <div class="spec-row"><span>字体</span><strong>思源黑体</strong></div>
+          <div class="spec-row"><span>文字处理</span><span class="tag">矢量曲线</span></div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="module-row">
+      <article class="card" data-mode="en">
+        <div class="card-header">
+          <span class="card-icon">EN</span>
+          <div>
+            <h2>英文证书生成</h2>
+            <p>Authorization No、Company、Sales region、Period、Products</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="steps">
+            <div class="step done">
+              <span class="step-mark">01</span>
+              <div>
+                <p class="step-title">下载并填写英文 Excel 模板</p>
+                <p class="step-desc">读取授权编号、公司、销售区域、有效期、产品范围、落款公司和日期。</p>
+                <button class="btn btn-outline" onclick="downloadTpl('en')">下载英文模板</button>
+                <div class="format-box">
+                  <table class="format-table">
+                    <tr><th>Authorization No</th><th>Company</th><th>Sales region</th><th>Period</th></tr>
+                    <tr><td>PYG001</td><td>SYSTEM SRL</td><td>Paraguay</td><td>01.01.2026 - 31.12.2026</td></tr>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="step active">
+              <span class="step-mark">02</span>
+              <div>
+                <p class="step-title">上传填好的英文 Excel</p>
+                <p class="step-desc">支持 .xlsx / .xls，长产品描述会按模板宽度自动换行。</p>
+                <div class="upload-zone" data-drop="en">
+                  <input type="file" accept=".xlsx,.xls" onchange="handleFile(event,'en')">
+                  <div>
+                    <div class="upload-label">点击选择文件，或拖拽至此</div>
+                    <div class="upload-hint">英文格式.xlsx</div>
+                  </div>
+                </div>
+                <div class="file-chip" id="fileChip-en"><span>已选择</span><span id="fileName-en"></span><span class="pill">Excel</span></div>
+              </div>
+            </div>
+            <div class="step" id="stepGen-en">
+              <span class="step-mark">03</span>
+              <div>
+                <p class="step-title">生成并下载 PDF</p>
+                <p class="step-desc">多行数据会按顺序生成多页 A4 证书，并打包为一个 PDF。</p>
+                <button class="btn btn-primary" id="genBtn-en" onclick="generateCert('en')" disabled>立即生成英文证书 PDF</button>
+                <div class="progress" id="prog-en"><div class="progress-label" id="progLabel-en">正在生成...</div><div class="progress-track"><div class="progress-fill" id="progFill-en"></div></div></div>
+                <div class="alert alert-ok" id="alertOK-en"><strong>生成成功</strong><br><span id="alertMsg-en"></span></div>
+                <div class="alert alert-err" id="alertErr-en"><span id="alertErrMsg-en"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <aside class="card preview-card">
+        <div class="card-header">
+          <span class="card-icon">PV</span>
+          <div>
+            <h2>英文证书预览</h2>
+            <p>用于核对版式、字段位置和打印效果</p>
+          </div>
+        </div>
+        <div class="preview-frame"><img src="/certificate-preview/en" alt="英文授权证书预览"></div>
+        <div class="specs">
+          <div class="spec-row"><span>输出尺寸</span><strong>A4</strong></div>
+          <div class="spec-row"><span>字体</span><strong>Arial</strong></div>
+          <div class="spec-row"><span>文字处理</span><span class="tag">矢量曲线</span></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+const selectedFiles = {};
+
+document.querySelectorAll('.upload-zone').forEach(zone => {
+  const mode = zone.dataset.drop;
+  ['dragover','dragenter'].forEach(name => zone.addEventListener(name, ev => {
+    ev.preventDefault();
+    zone.classList.add('dragover');
+  }));
+  ['dragleave','drop'].forEach(name => zone.addEventListener(name, () => zone.classList.remove('dragover')));
+  zone.addEventListener('drop', ev => {
+    ev.preventDefault();
+    const file = ev.dataTransfer.files[0];
+    if (file) processFile(file, mode);
+  });
+});
+
+function downloadTpl(mode) {
+  window.location.href = `/certificate-template/${mode}`;
+}
+
+function handleFile(ev, mode) {
+  const file = ev.target.files[0];
+  if (file) processFile(file, mode);
+}
+
+function processFile(file, mode) {
+  hideAlerts(mode);
+  selectedFiles[mode] = file;
+  document.getElementById(`fileName-${mode}`).textContent = file.name;
+  document.getElementById(`fileChip-${mode}`).classList.add('show');
+  document.getElementById(`genBtn-${mode}`).disabled = false;
+  const genStep = document.getElementById(`stepGen-${mode}`);
+  genStep.className = 'step active';
+}
+
+function hideAlerts(mode) {
+  document.getElementById(`alertOK-${mode}`).classList.remove('show');
+  document.getElementById(`alertErr-${mode}`).classList.remove('show');
+  document.getElementById(`prog-${mode}`).classList.remove('show');
+}
+
+function setProgress(mode, pct, label) {
+  document.getElementById(`prog-${mode}`).classList.add('show');
+  document.getElementById(`progFill-${mode}`).style.width = `${pct}%`;
+  document.getElementById(`progLabel-${mode}`).textContent = label;
+}
+
+async function generateCert(mode) {
+  const file = selectedFiles[mode];
+  if (!file) return;
+  hideAlerts(mode);
+  document.getElementById(`genBtn-${mode}`).disabled = true;
+  setProgress(mode, 15, '正在上传并读取 Excel...');
+  setTimeout(() => setProgress(mode, 55, '正在生成矢量证书...'), 300);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch(`/certificate-generate/${mode}`, { method: 'POST', body: fd });
+    setProgress(mode, 90, '正在打包 PDF...');
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: '生成失败' }));
+      throw new Error(err.error || '生成失败');
+    }
+    const disp = res.headers.get('Content-Disposition') || '';
+    const match = disp.match(/filename\*=UTF-8''([^;]+)|filename="?([^"]+)"?/);
+    const fname = decodeURIComponent((match && (match[1] || match[2])) || `授权证书-${mode}.pdf`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(url);
+    setProgress(mode, 100, '完成');
+    document.getElementById(`prog-${mode}`).classList.remove('show');
+    document.getElementById(`alertMsg-${mode}`).textContent = `"${fname}" 已下载到本地。`;
+    document.getElementById(`alertOK-${mode}`).classList.add('show');
+    document.getElementById(`stepGen-${mode}`).className = 'step done';
+  } catch (err) {
+    document.getElementById(`alertErrMsg-${mode}`).textContent = err.message;
+    document.getElementById(`alertErr-${mode}`).classList.add('show');
+    document.getElementById(`prog-${mode}`).classList.remove('show');
+  } finally {
+    document.getElementById(`genBtn-${mode}`).disabled = false;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+namecard_platform/.venv/
+namecard_platform/__pycache__/
+__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

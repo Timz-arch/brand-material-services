@@ -20,8 +20,8 @@ CN_EXCEL = os.path.join(CERT_DIR, "中文格式.xlsx")
 EN_EXCEL = os.path.join(CERT_DIR, "英文格式.xlsx")
 
 CN_FONT = os.path.join(FONT_DIR, "NotoSansSC-6.ttf")
-EN_FONT = r"C:\Windows\Fonts\arialbd.ttf"
-EN_FONT_REGULAR = r"C:\Windows\Fonts\arial.ttf"
+EN_FONT = os.path.join(FONT_DIR, "arialbd.ttf")
+EN_FONT_REGULAR = os.path.join(FONT_DIR, "arial.ttf")
 
 A4_W, A4_H = 595.28, 841.89
 

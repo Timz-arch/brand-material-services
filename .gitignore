@@ -1,5 +1,6 @@
 namecard_platform/.venv/
 namecard_platform/__pycache__/
+.vercel/
 __pycache__/
 *.pyc
 *.pyo

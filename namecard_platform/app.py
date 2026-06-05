@@ -291,7 +291,7 @@ def generate_excel_template():
 # ─── Routes ──────────────────────────────────────────────────────
 @app.route('/')
 def index():
-    return send_from_directory('.', 'index.html')
+    return send_from_directory(APP_DIR, 'index.html')
 
 @app.route('/logo.png')
 def logo():
@@ -299,7 +299,7 @@ def logo():
 
 @app.route('/certificate')
 def certificate():
-    return send_from_directory('.', 'certificate.html')
+    return send_from_directory(APP_DIR, 'certificate.html')
 
 @app.route('/certificate-preview/<mode>')
 def certificate_preview(mode):

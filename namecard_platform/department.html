@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>科室牌生成 - DEGSON</title>
+<style>
+:root {
+  --sidebar-w: 280px;
+  --topbar-h: 72px;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --panel: #fbfcfd;
+  --ink: #151922;
+  --ink-soft: #4e5868;
+  --muted: #8a94a5;
+  --line: #e2e7ee;
+  --brand: #e60013;
+  --green: #5bb531;
+  --sidebar: #252b28;
+  --sidebar-hover: #1f2422;
+  --radius: 16px;
+  --shadow: 0 10px 32px rgba(22, 30, 42, .08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(91,181,49,.10), transparent 32rem),
+    linear-gradient(180deg, #f7f9fb 0%, var(--bg) 58%, #eef2f5 100%);
+  color: var(--ink);
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-w);
+  background: var(--sidebar);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+}
+.sidebar-title {
+  min-height: var(--topbar-h);
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-title strong {
+  display: block;
+  color: #fff;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+.sidebar-title span {
+  display: block;
+  margin-top: 4px;
+  color: rgba(255,255,255,.42);
+  font-size: 11px;
+}
+.sidebar-section {
+  padding: 22px 14px 8px;
+  color: rgba(255,255,255,.34);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 42px;
+  margin: 2px 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  color: rgba(255,255,255,.68);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+.sidebar-item:hover { background: var(--sidebar-hover); color: #fff; }
+.sidebar-item.active {
+  background: rgba(230,0,19,.16);
+  color: #fff;
+}
+.nav-icon, .card-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.sidebar-footer {
+  margin-top: auto;
+  padding: 18px 20px;
+  border-top: 1px solid rgba(255,255,255,.08);
+  color: rgba(255,255,255,.30);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.topbar {
+  position: fixed;
+  left: var(--sidebar-w);
+  right: 0;
+  top: 0;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 30px;
+  background: rgba(255,255,255,.86);
+  border-bottom: 1px solid rgba(226,231,238,.86);
+  backdrop-filter: blur(14px);
+  z-index: 10;
+}
+.crumb { color: var(--muted); font-size: 13px; }
+.crumb strong { color: var(--ink-soft); }
+.topbar-spacer { flex: 1; }
+.status-pill {
+  padding: 5px 12px;
+  border: 1px solid #f2d7a3;
+  border-radius: 999px;
+  background: #fff8e9;
+  color: #91660f;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.page {
+  margin-left: var(--sidebar-w);
+  padding: calc(var(--topbar-h) + 28px) 30px 40px;
+}
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+}
+.hero h1 {
+  margin: 0 0 7px;
+  font-size: 26px;
+  letter-spacing: -.04em;
+}
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.hero-note {
+  align-self: flex-start;
+  min-width: 210px;
+  padding: 12px 14px;
+  border: 1px solid #d9ead2;
+  border-radius: 14px;
+  background: #f3fbef;
+  color: #356c25;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.module-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 22px;
+}
+.section-block { margin-top: 28px; }
+.variant-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.variant-grid.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.variant-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 34px 0 26px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 900;
+}
+.variant-divider::before,
+.variant-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.variant-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfcfd;
+  padding: 18px;
+}
+.variant-card h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  letter-spacing: -.03em;
+}
+.variant-card .step-desc { margin-bottom: 14px; }
+.preview-stack {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.card {
+  background: rgba(255,255,255,.96);
+  border: 1px solid rgba(226,231,238,.92);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #fff, #fbfcfd);
+}
+.card-header h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  letter-spacing: -.03em;
+}
+.card-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.card-body { padding: 22px; }
+
+.steps { display: grid; gap: 18px; }
+.step {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr);
+  gap: 12px;
+}
+.step-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #141922;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.step-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 900;
+}
+.step-desc {
+  margin: 5px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.btn + .btn { margin-left: 8px; }
+.btn-outline {
+  border: 1px solid #d8e0ea;
+  background: #fff;
+  color: #344154;
+}
+.btn-primary {
+  width: 100%;
+  background: #151b24;
+  color: #fff;
+}
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+.format-box {
+  margin-top: 14px;
+  overflow: auto;
+  border: 1px solid #dce4ed;
+  border-radius: 12px;
+}
+.format-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.format-table th {
+  background: #edf2f6;
+  color: #344154;
+  text-align: left;
+}
+.format-table th, .format-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #dce4ed;
+}
+.upload-zone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+  border: 1px dashed #c7d4e3;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(91,181,49,.06), rgba(255,255,255,.88));
+  text-align: center;
+  transition: .2s ease;
+}
+.upload-zone.dragover {
+  border-color: var(--green);
+  background: #f5fbf1;
+}
+.upload-zone input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.upload-label {
+  color: #344154;
+  font-size: 13px;
+  font-weight: 900;
+}
+.upload-hint {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.file-chip {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 1px solid #bfe6b4;
+  border-radius: 12px;
+  background: #f3fbef;
+  color: #1b7a19;
+  font-size: 12px;
+  font-weight: 800;
+}
+.file-chip.show { display: flex; }
+.pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dff5d7;
+  font-size: 10px;
+}
+.progress, .alert { display: none; }
+.progress.show, .alert.show { display: block; }
+.progress { margin-top: 12px; }
+.progress-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e7edf3;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--green);
+  transition: width .25s ease;
+}
+.alert {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.alert-ok {
+  border: 1px solid #bfe6b4;
+  background: #f3fbef;
+  color: #226b18;
+}
+.alert-err {
+  border: 1px solid #ffc8c8;
+  background: #fff4f4;
+  color: #d60000;
+}
+.preview-frame {
+  padding: 18px;
+  background: #f7f9fb;
+}
+.preview-frame img {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+}
+.specs { padding: 0 20px 20px; }
+.spec-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.spec-row strong { color: var(--ink); }
+.tag {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #eef8e9;
+  color: #3d7c28;
+  font-weight: 900;
+}
+
+@media (max-width: 1180px) {
+  .module-row { grid-template-columns: 1fr; }
+  .variant-grid,
+  .variant-grid.three { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  :root { --sidebar-w: 0px; }
+  .sidebar { display: none; }
+  .topbar { left: 0; padding: 0 18px; }
+  .page { padding: calc(var(--topbar-h) + 20px) 16px 28px; }
+  .hero { display: block; }
+  .hero-note { margin-top: 14px; }
+}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-title">
+    <strong>品牌物料服务平台</strong>
+    <span>DEGSON 内部自动化</span>
+  </div>
+  <div class="sidebar-section">物料制作</div>
+  <a class="sidebar-item" href="/">
+    <span class="nav-icon">DC</span>
+    <span>会议桌卡</span>
+  </a>
+  <a class="sidebar-item" href="/certificate">
+    <span class="nav-icon">AU</span>
+    <span>授权证书</span>
+  </a>
+  <a class="sidebar-item active" href="/department">
+    <span class="nav-icon">DP</span>
+    <span>科室牌</span>
+  </a>
+  <div class="sidebar-footer">模板未覆盖的定制需求可联系品牌。</div>
+</aside>
+
+<header class="topbar">
+  <div class="crumb">品牌物料服务平台 / <strong>科室牌</strong></div>
+  <div class="topbar-spacer"></div>
+  <span class="status-pill">内部系统</span>
+</header>
+
+<main class="page">
+  <section class="hero">
+    <div>
+      <h1>科室牌生成</h1>
+      <p>下载 Excel 模板，填写科室中文名和英文名后上传，系统会按竖向门牌模板生成 A3 竖版 PDF。</p>
+    </div>
+    <div class="hero-note">文字会转为矢量曲线，单面门牌尺寸为 120 x 279mm。</div>
+  </section>
+
+  <section class="module-row">
+    <article class="card">
+      <div class="card-header">
+        <span class="card-icon">DP</span>
+        <div>
+          <h2>竖向科室牌生成</h2>
+          <p>中文使用思源黑体，英文使用 Arial，自动在安全区内居中排布。</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="steps">
+          <div class="step done">
+            <span class="step-mark">01</span>
+            <div>
+              <p class="step-title">下载并填写模板</p>
+              <p class="step-desc">第 1 行为标题行，从第 2 行起填写；每一行生成 1 页 A3 科室牌。</p>
+              <button class="btn btn-outline" onclick="downloadExcel()">下载 Excel 模板</button>
+              <div class="format-box">
+                <table class="format-table">
+                  <tr><th>科室名</th><th>科室英文名（全部大写）</th></tr>
+                  <tr><td>温升测试室</td><td>TEMPERATURE RISE TEST ROOM</td></tr>
+                  <tr><td>资源开发中心总监</td><td>DIRECTOR OF RESOURCE DEVELOPMENT CENTER</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="step active">
+            <span class="step-mark">02</span>
+            <div>
+              <p class="step-title">上传填写好的 Excel</p>
+              <p class="step-desc">支持 .xlsx；中文和英文会按字数自动调整字距，必要时做竖向压缩。</p>
+              <div class="upload-zone" data-drop="department">
+                <input type="file" accept=".xlsx" onchange="handleFile(event)">
+                <div>
+                  <div class="upload-label">点击选择文件，或拖拽至此</div>
+                  <div class="upload-hint">科室牌填写模板.xlsx</div>
+                </div>
+              </div>
+              <div class="file-chip" id="fileChip"><span>已选择</span><span id="fileName"></span><span class="pill">Excel</span></div>
+            </div>
+          </div>
+          <div class="step" id="stepGen">
+            <span class="step-mark">03</span>
+            <div>
+              <p class="step-title">生成并下载 PDF</p>
+              <p class="step-desc">输出为 A3 竖版 PDF，保留模板设计，新增文字为曲线轮廓。</p>
+              <button class="btn btn-primary" id="genBtn" onclick="generateDepartment()" disabled>立即生成科室牌 PDF</button>
+              <div class="progress" id="prog"><div class="progress-label" id="progLabel">正在生成...</div><div class="progress-track"><div class="progress-fill" id="progFill"></div></div></div>
+              <div class="alert alert-ok" id="alertOK"><strong>生成成功</strong><br><span id="alertMsg"></span></div>
+              <div class="alert alert-err" id="alertErr"><span id="alertErrMsg"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <aside class="card preview-card">
+      <div class="card-header">
+        <span class="card-icon">PV</span>
+        <div>
+          <h2>竖向科室牌预览</h2>
+          <p>用于确认实物样式和竖向门牌结构。</p>
+        </div>
+      </div>
+      <div class="preview-frame"><img src="/department-preview" alt="竖向科室牌实物预览"></div>
+      <div class="specs">
+        <div class="spec-row"><span>输出页面</span><strong>A3 竖版</strong></div>
+        <div class="spec-row"><span>单面尺寸</span><strong>120 x 279mm</strong></div>
+        <div class="spec-row"><span>推荐模板</span><strong>竖向空白</strong></div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="module-row section-block">
+    <article class="card">
+      <div class="card-header">
+        <span class="card-icon">HD</span>
+        <div>
+          <h2>车间横向科室牌生成</h2>
+          <p>表格字段和竖向科室牌一致，按横向门牌模板生成转曲 PDF。</p>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="steps">
+          <div class="step done">
+            <span class="step-mark">01</span>
+            <div>
+              <p class="step-title">下载并填写模板</p>
+              <p class="step-desc">同样填写“科室名、科室英文名”两列；同一份 Excel 可用于左侧单面和右侧双面模板。</p>
+              <button class="btn btn-outline" onclick="downloadHorizontalExcel()">下载 Excel 模板</button>
+              <div class="format-box">
+                <table class="format-table">
+                  <tr><th>科室名</th><th>科室英文名</th></tr>
+                  <tr><td>注塑 QC 一科</td><td>Injection QC Dept. I</td></tr>
+                  <tr><td>大客户二组</td><td>Key Account Line 2</td></tr>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="step active">
+            <span class="step-mark">02</span>
+            <div>
+              <p class="step-title">选择版式并上传 Excel</p>
+              <p class="step-desc">中文少字时适当拉开字距，字段变多时先缩小字距，空间不足再水平压缩；英文按 Excel 原始大小写生成，并按安全宽度自适应。</p>
+              <div class="variant-grid">
+                <div class="variant-card">
+                  <h3>单面粘贴式-40x25cm</h3>
+                  <p class="step-desc">尺寸标注为 40x25cm，适合墙面或门面单面粘贴。</p>
+                  <div class="upload-zone" data-drop="horizontal-single">
+                    <input type="file" accept=".xlsx" onchange="handleHorizontalFile(event, 'single')">
+                    <div>
+                      <div class="upload-label">上传单面粘贴式 Excel</div>
+                      <div class="upload-hint">科室牌填写模板.xlsx</div>
+                    </div>
+                  </div>
+                  <div class="file-chip" id="horizontalSingleChip"><span>已选择</span><span id="horizontalSingleName"></span><span class="pill">Excel</span></div>
+                  <button class="btn btn-primary" id="horizontalSingleBtn" onclick="generateHorizontalDepartment('single')" disabled>生成单面粘贴式 PDF</button>
+                </div>
+                <div class="variant-card">
+                  <h3>双面打孔悬挂式-42x30cm</h3>
+                  <p class="step-desc">尺寸标注为 42x30cm，保留打孔结构，适合吊挂安装。</p>
+                  <div class="upload-zone" data-drop="horizontal-double">
+                    <input type="file" accept=".xlsx" onchange="handleHorizontalFile(event, 'double')">
+                    <div>
+                      <div class="upload-label">上传双面打孔悬挂式 Excel</div>
+                      <div class="upload-hint">科室牌填写模板.xlsx</div>
+                    </div>
+                  </div>
+                  <div class="file-chip" id="horizontalDoubleChip"><span>已选择</span><span id="horizontalDoubleName"></span><span class="pill">Excel</span></div>
+                  <button class="btn btn-primary" id="horizontalDoubleBtn" onclick="generateHorizontalDepartment('double')" disabled>生成双面打孔悬挂式 PDF</button>
+                </div>
+              </div>
+              <div class="variant-divider">其他尺寸</div>
+              <div class="variant-grid three">
+                <div class="variant-card">
+                  <h3>单面粘贴式-30x15cm</h3>
+                  <p class="step-desc">适合小尺寸区域标识。</p>
+                  <div class="upload-zone" data-drop="horizontal-size30x15">
+                    <input type="file" accept=".xlsx" onchange="handleHorizontalFile(event, 'size30x15')">
+                    <div>
+                      <div class="upload-label">上传 30x15cm Excel</div>
+                      <div class="upload-hint">横向科室牌填写模板.xlsx</div>
+                    </div>
+                  </div>
+                  <div class="file-chip" id="horizontalSize30x15Chip"><span>已选择</span><span id="horizontalSize30x15Name"></span><span class="pill">Excel</span></div>
+                  <button class="btn btn-primary" id="horizontalSize30x15Btn" onclick="generateHorizontalDepartment('size30x15')" disabled>生成 30x15cm PDF</button>
+                </div>
+                <div class="variant-card">
+                  <h3>单面粘贴式-30x20cm</h3>
+                  <p class="step-desc">适合中小尺寸区域标识。</p>
+                  <div class="upload-zone" data-drop="horizontal-size30x20">
+                    <input type="file" accept=".xlsx" onchange="handleHorizontalFile(event, 'size30x20')">
+                    <div>
+                      <div class="upload-label">上传 30x20cm Excel</div>
+                      <div class="upload-hint">横向科室牌填写模板.xlsx</div>
+                    </div>
+                  </div>
+                  <div class="file-chip" id="horizontalSize30x20Chip"><span>已选择</span><span id="horizontalSize30x20Name"></span><span class="pill">Excel</span></div>
+                  <button class="btn btn-primary" id="horizontalSize30x20Btn" onclick="generateHorizontalDepartment('size30x20')" disabled>生成 30x20cm PDF</button>
+                </div>
+                <div class="variant-card">
+                  <h3>单面粘贴式-60x35cm</h3>
+                  <p class="step-desc">适合大尺寸区域标识。</p>
+                  <div class="upload-zone" data-drop="horizontal-size60x35">
+                    <input type="file" accept=".xlsx" onchange="handleHorizontalFile(event, 'size60x35')">
+                    <div>
+                      <div class="upload-label">上传 60x35cm Excel</div>
+                      <div class="upload-hint">横向科室牌填写模板.xlsx</div>
+                    </div>
+                  </div>
+                  <div class="file-chip" id="horizontalSize60x35Chip"><span>已选择</span><span id="horizontalSize60x35Name"></span><span class="pill">Excel</span></div>
+                  <button class="btn btn-primary" id="horizontalSize60x35Btn" onclick="generateHorizontalDepartment('size60x35')" disabled>生成 60x35cm PDF</button>
+                </div>
+              </div>
+              <div class="progress" id="horizontalProg"><div class="progress-label" id="horizontalProgLabel">正在生成...</div><div class="progress-track"><div class="progress-fill" id="horizontalProgFill"></div></div></div>
+              <div class="alert alert-ok" id="horizontalAlertOK"><strong>生成成功</strong><br><span id="horizontalAlertMsg"></span></div>
+              <div class="alert alert-err" id="horizontalAlertErr"><span id="horizontalAlertErrMsg"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <div class="preview-stack">
+      <aside class="card preview-card">
+        <div class="card-header">
+          <span class="card-icon">PV</span>
+          <div>
+            <h2>横向科室牌预览</h2>
+            <p>用于确认车间横向门牌实物样式。</p>
+          </div>
+        </div>
+        <div class="preview-frame"><img src="/department-horizontal-preview" alt="横向科室牌实物预览"></div>
+        <div class="specs">
+          <div class="spec-row"><span>模板来源</span><strong>横向门牌</strong></div>
+        </div>
+      </aside>
+      <aside class="card preview-card">
+        <div class="card-header">
+          <span class="card-icon">PV</span>
+          <div>
+            <h2>其他尺寸预览</h2>
+            <p>用于确认 30x15cm、30x20cm、60x35cm 单面粘贴式效果。</p>
+          </div>
+        </div>
+        <div class="preview-frame"><img src="/department-horizontal-other-preview" alt="其他尺寸横向科室牌预览"></div>
+        <div class="specs">
+          <div class="spec-row"><span>安装方式</span><strong>单面粘贴式</strong></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+let selectedFile = null;
+const horizontalFiles = { single: null, double: null, size30x15: null, size30x20: null, size60x35: null };
+const horizontalConfigs = {
+  single: { prefix: 'horizontalSingle', label: '单面粘贴式-40x25cm', filename: '车间横向科室牌-单面粘贴式-40x25cm.pdf' },
+  double: { prefix: 'horizontalDouble', label: '双面打孔悬挂式-42x30cm', filename: '车间横向科室牌-双面打孔悬挂式-42x30cm.pdf' },
+  size30x15: { prefix: 'horizontalSize30x15', label: '单面粘贴式-30x15cm', filename: '车间横向科室牌-单面粘贴式-30x15cm.pdf' },
+  size30x20: { prefix: 'horizontalSize30x20', label: '单面粘贴式-30x20cm', filename: '车间横向科室牌-单面粘贴式-30x20cm.pdf' },
+  size60x35: { prefix: 'horizontalSize60x35', label: '单面粘贴式-60x35cm', filename: '车间横向科室牌-单面粘贴式-60x35cm.pdf' },
+};
+
+document.querySelectorAll('.upload-zone').forEach(zone => {
+  ['dragover','dragenter'].forEach(name => zone.addEventListener(name, ev => {
+    ev.preventDefault();
+    zone.classList.add('dragover');
+  }));
+  ['dragleave','drop'].forEach(name => zone.addEventListener(name, () => zone.classList.remove('dragover')));
+  zone.addEventListener('drop', ev => {
+    ev.preventDefault();
+    const file = ev.dataTransfer.files[0];
+    if (!file) return;
+    const horizontalStyle = zone.dataset.drop ? zone.dataset.drop.replace('horizontal-', '') : '';
+    if (horizontalConfigs[horizontalStyle]) {
+      processHorizontalFile(file, horizontalStyle);
+    } else {
+      processFile(file);
+    }
+  });
+});
+
+function downloadExcel() {
+  window.location.href = '/department-template';
+}
+
+function downloadHorizontalExcel() {
+  window.location.href = '/department-horizontal-template';
+}
+
+function handleFile(ev) {
+  const file = ev.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  hideAlerts();
+  selectedFile = file;
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileChip').classList.add('show');
+  document.getElementById('genBtn').disabled = false;
+  document.getElementById('stepGen').className = 'step active';
+}
+
+function hideAlerts() {
+  document.getElementById('alertOK').classList.remove('show');
+  document.getElementById('alertErr').classList.remove('show');
+  document.getElementById('prog').classList.remove('show');
+}
+
+function hideHorizontalAlerts() {
+  document.getElementById('horizontalAlertOK').classList.remove('show');
+  document.getElementById('horizontalAlertErr').classList.remove('show');
+  document.getElementById('horizontalProg').classList.remove('show');
+}
+
+function setProgress(pct, label) {
+  document.getElementById('prog').classList.add('show');
+  document.getElementById('progFill').style.width = `${pct}%`;
+  document.getElementById('progLabel').textContent = label;
+}
+
+function setHorizontalProgress(pct, label) {
+  document.getElementById('horizontalProg').classList.add('show');
+  document.getElementById('horizontalProgFill').style.width = `${pct}%`;
+  document.getElementById('horizontalProgLabel').textContent = label;
+}
+
+function handleHorizontalFile(ev, style) {
+  const file = ev.target.files[0];
+  if (file) processHorizontalFile(file, style);
+}
+
+function processHorizontalFile(file, style) {
+  hideHorizontalAlerts();
+  horizontalFiles[style] = file;
+  const prefix = horizontalConfigs[style].prefix;
+  document.getElementById(`${prefix}Name`).textContent = file.name;
+  document.getElementById(`${prefix}Chip`).classList.add('show');
+  document.getElementById(`${prefix}Btn`).disabled = false;
+}
+
+async function generateDepartment() {
+  if (!selectedFile) return;
+  hideAlerts();
+  document.getElementById('genBtn').disabled = true;
+  setProgress(15, '正在上传并读取 Excel...');
+  setTimeout(() => setProgress(55, '正在生成矢量科室牌...'), 300);
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  try {
+    const res = await fetch('/department-generate', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || '生成失败');
+    }
+    setProgress(100, '生成完成，正在下载...');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '科室牌.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    document.getElementById('alertMsg').textContent = 'PDF 已下载，请检查页面尺寸和文字排版。';
+    document.getElementById('alertOK').classList.add('show');
+  } catch (err) {
+    document.getElementById('alertErrMsg').textContent = err.message;
+    document.getElementById('alertErr').classList.add('show');
+  } finally {
+    document.getElementById('genBtn').disabled = false;
+  }
+}
+
+async function generateHorizontalDepartment(style) {
+  const file = horizontalFiles[style];
+  if (!file) return;
+  hideHorizontalAlerts();
+  const { prefix, label, filename } = horizontalConfigs[style];
+  document.getElementById(`${prefix}Btn`).disabled = true;
+  setHorizontalProgress(15, `正在上传 ${label} Excel...`);
+  setTimeout(() => setHorizontalProgress(55, `正在生成 ${label} 转曲 PDF...`), 300);
+
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch(`/department-horizontal-generate/${style}`, { method: 'POST', body: fd });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || '生成失败');
+    }
+    setHorizontalProgress(100, '生成完成，正在下载...');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    document.getElementById('horizontalAlertMsg').textContent = `${label} PDF 已下载，请检查文字排版和页面尺寸。`;
+    document.getElementById('horizontalAlertOK').classList.add('show');
+  } catch (err) {
+    document.getElementById('horizontalAlertErrMsg').textContent = err.message;
+    document.getElementById('horizontalAlertErr').classList.add('show');
+  } finally {
+    document.getElementById(`${prefix}Btn`).disabled = false;
+  }
+}
+</script>
+</body>
+</html>

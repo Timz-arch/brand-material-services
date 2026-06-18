@@ -143,11 +143,18 @@ def _read_rows(file_bytes, mode):
     rows = []
     for row in ws.iter_rows(min_row=2, values_only=True):
         if mode == "cn":
+            object_label = _cell(row, 2) or "授权客户"
+            object_value = _cell(row, 3)
+            period = _cell(row, 4)
+            if not period and _cell(row, 3):
+                object_value = _cell(row, 2)
+                period = _cell(row, 3)
             item = {
                 "auth_no": _cell(row, 0),
                 "company": _cell(row, 1),
-                "customer": _cell(row, 2),
-                "period": _cell(row, 3),
+                "object_label": object_label,
+                "object_value": object_value,
+                "period": period,
             }
         else:
             item = {
@@ -190,6 +197,15 @@ def _wrap_words(font, text, size, max_width):
     return lines
 
 
+def _draw_wrapped_text(page, font, text, x, baseline, size, max_width, line_gap, color, max_lines=None):
+    lines = _wrap_words(font, text, size, max_width)
+    if max_lines:
+        lines = lines[:max_lines]
+    for index, line in enumerate(lines):
+        font.draw_text(page, line, x, baseline + index * line_gap, size, color)
+    return len(lines)
+
+
 def _format_en_date(value):
     raw = str(value or "").strip()
     for fmt in ("%d.%m.%Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
@@ -218,11 +234,12 @@ def _draw_cn(page, item):
     cn.draw_text(page, item["auth_no"], 482, 110, no_size, black)
 
     company_size = _fit_text(cn, item["company"], 18, 265, 12)
-    customer_size = _fit_text(cn, item["customer"], 18, 265, 12)
+    object_value_size = _fit_text(cn, item["object_value"], 18, 265, 12)
     period_size = _fit_text(cn, item["period"], 18, 330, 11)
 
     cn.draw_text(page, item["company"], 213, 374, company_size, black)
-    cn.draw_text(page, item["customer"], 213, 408, customer_size, black)
+    cn.draw_text(page, item["object_label"], 118, 407, 18, black)
+    cn.draw_text(page, item["object_value"], 213, 407, object_value_size, black)
     cn.draw_text(page, item["period"], 190, 484, period_size, black)
 
 
@@ -231,16 +248,66 @@ def _draw_en(page, item):
     regular = _font(EN_FONT_REGULAR)
     black = (0, 0, 0)
 
+    company_lines_preview = _wrap_words(bold, item["company"], 25, 395)
+    is_company_wrapped = len(company_lines_preview) > 1
+
     regular.draw_text(page, item["auth_no"], 335, 251, _fit_text(regular, item["auth_no"], 13, 85), black)
 
-    bold.draw_text(page, item["company"], 154, 332, _fit_text(bold, item["company"], 25, 360, 12), black)
-    bold.draw_text(page, item["region"], 179, 386, _fit_text(bold, item["region"], 24, 320, 12), black)
-    bold.draw_text(page, item["period_start"], 128, 437, 23, black)
-    bold.draw_text(page, item["period_end"], 299, 437, 23, black)
+    if not is_company_wrapped:
+        bold.draw_text(page, item["company"], 154, 332, 25, black)
+        bold.draw_text(page, item["region"], 179, 386, _fit_text(bold, item["region"], 24, 320, 12), black)
+        bold.draw_text(page, item["period_start"], 128, 437, 23, black)
+        bold.draw_text(page, item["period_end"], 299, 437, 23, black)
+
+        product_size = 21
+        lines = _wrap_words(bold, item["products"], product_size, 390)
+        y = 489
+        for line in lines[:5]:
+            bold.draw_text(page, line, 150, y, product_size, black)
+            y += product_size * 1.45
+
+        regular.draw_text(page, item["our_company"], 264, 627, _fit_text(regular, item["our_company"], 15, 250, 9), black)
+        regular.draw_text(page, _format_en_date(item["date"]), 303, 667, 15, black)
+        return
+
+    for rect in [
+        fitz.Rect(45, 300, 205, 345),
+        fitz.Rect(45, 355, 205, 395),
+        fitz.Rect(45, 408, 150, 445),
+        fitz.Rect(235, 408, 300, 445),
+        fitz.Rect(45, 460, 165, 495),
+    ]:
+        page.add_redact_annot(rect, fill=(1, 1, 1))
+    page.apply_redactions(
+        images=fitz.PDF_REDACT_IMAGE_NONE,
+        graphics=fitz.PDF_REDACT_LINE_ART_NONE,
+        text=fitz.PDF_REDACT_TEXT_REMOVE,
+    )
+
+    company_y = 332
+    sales_y = 374
+    period_y = 419
+    products_y = 467
+    company_lines = _draw_wrapped_text(page, bold, item["company"], 154, company_y, 25, 395, 28, black, max_lines=3)
+    compact_offset = max(0, company_lines - 1) * 18
+
+    label_size = 20
+    regular.draw_text(page, "Company:", 50, company_y, label_size, black)
+    regular.draw_text(page, "Sales region:", 50, sales_y + compact_offset, label_size, black)
+    regular.draw_text(page, "Period :", 50, period_y + compact_offset, label_size, black)
+    regular.draw_text(page, "Products:", 50, products_y + compact_offset, label_size, black)
+
+    bold.draw_text(page, item["region"], 179, sales_y + compact_offset, _fit_text(bold, item["region"], 24, 320, 12), black)
+    bold.draw_text(page, item["period_start"], 128, period_y + compact_offset, 23, black)
+    period_line = page.new_shape()
+    period_line.draw_line(fitz.Point(242, period_y - 7 + compact_offset), fitz.Point(283, period_y - 7 + compact_offset))
+    period_line.finish(color=black, width=1.8)
+    period_line.commit()
+    bold.draw_text(page, item["period_end"], 299, period_y + compact_offset, 23, black)
 
     product_size = 21
     lines = _wrap_words(bold, item["products"], product_size, 390)
-    y = 489
+    y = products_y + compact_offset
     for line in lines[:5]:
         bold.draw_text(page, line, 150, y, product_size, black)
         y += product_size * 1.45

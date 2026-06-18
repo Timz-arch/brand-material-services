@@ -507,7 +507,7 @@ body {
           <span class="card-icon">CN</span>
           <div>
             <h2>中文证书生成</h2>
-            <p>授权编号、授权公司、授权客户、有效期</p>
+            <p>授权编号、授权公司、授权对象类型、授权对象、有效期</p>
           </div>
         </div>
         <div class="card-body">
@@ -520,8 +520,10 @@ body {
                 <button class="btn btn-outline" onclick="downloadTpl('cn')">下载中文模板</button>
                 <div class="format-box">
                   <table class="format-table">
-                    <tr><th>A 授权编号</th><th>B 授权公司</th><th>C 授权客户</th><th>D 有效期</th></tr>
-                    <tr><td>CNG001</td><td>浙江一一工程技术有限公司</td><td>浙江三三有限公司</td><td>2026年01月01日至2026年12月31日</td></tr>
+                    <tr><th>A 授权编号</th><th>B 授权公司</th><th>C 授权客户/授权行业/授权区域</th><th>D 授权对象</th><th>E 有效期</th></tr>
+                    <tr><td>CNG001</td><td>浙江一一工程技术有限公司</td><td>授权客户</td><td>浙江三三有限公司</td><td>2026年01月01日至2026年12月31日</td></tr>
+                    <tr><td>CNG002</td><td>浙江一一工程技术有限公司</td><td>授权行业</td><td>轨交行业</td><td>2026年01月01日至2026年12月31日</td></tr>
+                    <tr><td>CNG003</td><td>浙江一一工程技术有限公司</td><td>授权区域</td><td>金华</td><td>2026年01月01日至2026年12月31日</td></tr>
                   </table>
                 </div>
               </div>

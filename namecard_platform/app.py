@@ -6,6 +6,15 @@ from fontTools.pens.basePen import BasePen
 from fontTools import ttLib
 from flask import Flask, request, jsonify, send_file, send_from_directory
 from certificate_module import generate_certificate_pdf, preview_path, template_path
+from department_module import (
+    generate_department_excel_template,
+    generate_department_pdf,
+    generate_horizontal_department_excel_template,
+    generate_horizontal_department_pdf,
+    horizontal_other_preview_path,
+    horizontal_preview_path,
+    preview_path as department_preview_path,
+)
 
 app = Flask(__name__)
 APP_DIR = os.path.abspath(os.path.dirname(__file__))
@@ -300,6 +309,65 @@ def logo():
 @app.route('/certificate')
 def certificate():
     return send_from_directory(APP_DIR, 'certificate.html')
+
+@app.route('/department')
+def department():
+    return send_from_directory(APP_DIR, 'department.html')
+
+@app.route('/department-preview')
+def department_preview():
+    return send_file(department_preview_path(), mimetype='image/jpeg')
+
+@app.route('/department-horizontal-preview')
+def department_horizontal_preview():
+    return send_file(horizontal_preview_path(), mimetype='image/jpeg')
+
+@app.route('/department-horizontal-other-preview')
+def department_horizontal_other_preview():
+    return send_file(horizontal_other_preview_path(), mimetype='image/jpeg')
+
+@app.route('/department-template')
+def department_template():
+    return send_file(io.BytesIO(generate_department_excel_template()),
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                     as_attachment=True, download_name='竖向科室牌填写模板.xlsx')
+
+@app.route('/department-horizontal-template')
+def department_horizontal_template():
+    return send_file(io.BytesIO(generate_horizontal_department_excel_template()),
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                     as_attachment=True, download_name='横向科室牌填写模板.xlsx')
+
+@app.route('/department-generate', methods=['POST'])
+def department_generate():
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': '请上传 Excel 文件'}), 400
+        pdf = generate_department_pdf(request.files['file'].read())
+        return send_file(io.BytesIO(pdf), mimetype='application/pdf',
+                         as_attachment=True, download_name='科室牌.pdf')
+    except Exception as e:
+        return jsonify({'error': f'生成失败：{e}'}), 500
+
+@app.route('/department-horizontal-generate/<style>', methods=['POST'])
+def department_horizontal_generate(style):
+    names = {
+        'single': '车间横向科室牌-单面粘贴式-40x25cm.pdf',
+        'double': '车间横向科室牌-双面打孔悬挂式-42x30cm.pdf',
+        'size30x15': '车间横向科室牌-单面粘贴式-30x15cm.pdf',
+        'size30x20': '车间横向科室牌-单面粘贴式-30x20cm.pdf',
+        'size60x35': '车间横向科室牌-单面粘贴式-60x35cm.pdf',
+    }
+    if style not in names:
+        return jsonify({'error': 'unsupported department sign type'}), 404
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': '请上传 Excel 文件'}), 400
+        pdf = generate_horizontal_department_pdf(request.files['file'].read(), style)
+        return send_file(io.BytesIO(pdf), mimetype='application/pdf',
+                         as_attachment=True, download_name=names[style])
+    except Exception as e:
+        return jsonify({'error': f'生成失败：{e}'}), 500
 
 @app.route('/certificate-preview/<mode>')
 def certificate_preview(mode):

@@ -241,6 +241,7 @@ body {
 }
 .step.done .step-mark { background: #eef9ea; color: #347b20; }
 .step.active .step-mark { background: var(--ink); color: #fff; }
+.step.restricted-step { display: none; }
 .step-title {
   margin: 0 0 4px;
   font-size: 13px;
@@ -250,6 +251,16 @@ body {
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.65;
+}
+.application-note {
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  border: 1px solid #d9e7d3;
+  border-radius: 12px;
+  background: #f6fbf3;
+  color: #347b20;
+  font-size: 13px;
   line-height: 1.65;
 }
 
@@ -526,9 +537,10 @@ body {
                     <tr><td>CNG003</td><td>浙江一一工程技术有限公司</td><td>授权区域</td><td>金华</td><td>2026年01月01日至2026年12月31日</td></tr>
                   </table>
                 </div>
+                <p class="application-note">为证书有序生成，请将按模板填写的表格信息，走“营销部品牌推广物料申请”流程申请制作。</p>
               </div>
             </div>
-            <div class="step active">
+            <div class="step active restricted-step">
               <span class="step-mark">02</span>
               <div>
                 <p class="step-title">上传填好的中文 Excel</p>
@@ -543,7 +555,7 @@ body {
                 <div class="file-chip" id="fileChip-cn"><span>已选择</span><span id="fileName-cn"></span><span class="pill">Excel</span></div>
               </div>
             </div>
-            <div class="step" id="stepGen-cn">
+            <div class="step restricted-step" id="stepGen-cn">
               <span class="step-mark">03</span>
               <div>
                 <p class="step-title">生成并下载 PDF</p>
@@ -598,9 +610,10 @@ body {
                     <tr><td>PYG001</td><td>SYSTEM SRL</td><td>Paraguay</td><td>01.01.2026 - 31.12.2026</td></tr>
                   </table>
                 </div>
+                <p class="application-note">为证书有序生成，请将按模板填写的表格信息，走“营销部品牌推广物料申请”流程申请制作。</p>
               </div>
             </div>
-            <div class="step active">
+            <div class="step active restricted-step">
               <span class="step-mark">02</span>
               <div>
                 <p class="step-title">上传填好的英文 Excel</p>
@@ -615,7 +628,7 @@ body {
                 <div class="file-chip" id="fileChip-en"><span>已选择</span><span id="fileName-en"></span><span class="pill">Excel</span></div>
               </div>
             </div>
-            <div class="step" id="stepGen-en">
+            <div class="step restricted-step" id="stepGen-en">
               <span class="step-mark">03</span>
               <div>
                 <p class="step-title">生成并下载 PDF</p>

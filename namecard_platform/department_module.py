@@ -238,16 +238,19 @@ class OutlineFont:
         shape.finish(color=color, fill=color, width=0, even_odd=True)
         shape.commit()
 
-    def draw_rotated_text(self, page, text, center_x, center_y, size, max_height, color=TEXT_COLOR):
+    def draw_rotated_text(self, page, text, center_x, center_y, size, max_height, color=TEXT_COLOR, target_height=None):
         text = str(text or "")
         if not text:
             return
 
         advance_scale = 1.0
         raw_width = self.text_width(text, size)
-        # Keep default letter spacing for vertical English. Only compress when
-        # the natural text length exceeds the safe area.
         tracking = 0
+        slots = max(0, len(text) - 1)
+        if target_height and slots:
+            tracking_limit = min(max_height, target_height)
+            if raw_width < tracking_limit:
+                tracking = (tracking_limit - raw_width) / slots
         total_width = raw_width + tracking * max(0, len(text) - 1)
         if total_width > max_height:
             advance_scale = max_height / total_width
@@ -464,7 +467,7 @@ def _draw_vertical_chinese(page, text, center_x, area_top=400, area_bottom=945):
         step_by_count = {
             1: 0,
             2: 210,
-            3: 205,
+            3: 180,
             4: 150,
             5: 126,
         }
@@ -505,7 +508,48 @@ def _draw_vertical_chinese(page, text, center_x, area_top=400, area_bottom=945):
         font.draw_glyph(page, char, center_x, start_y + offset, size, y_scale_factor=y_scale)
 
 
-def _draw_vertical_english(page, text, center_x, area_top=410, area_bottom=940):
+def _vertical_chinese_reference_height(text, area_top=400, area_bottom=945):
+    text = re.sub(r"\s+", "", str(text or ""))
+    if not text:
+        return None
+
+    size = 111
+    max_height = area_bottom - area_top
+    num_chars = len(text)
+    if num_chars <= 1:
+        return None
+    if num_chars <= 5:
+        step_by_count = {
+            1: 0,
+            2: 210,
+            3: 180,
+            4: 150,
+            5: 126,
+        }
+        y_scale = 0.92 if num_chars == 5 else 1.0
+        step = step_by_count[num_chars]
+        if num_chars > 1:
+            guard_height = size * (0.50 if num_chars == 5 else 1.0)
+            step = min(step, (max_height - guard_height) / (num_chars - 1))
+        return step * (num_chars - 1)
+
+    if num_chars <= 7:
+        gap_cap = 0
+        min_gap = 4
+    else:
+        gap_cap = 4
+        min_gap = 4
+    offsets, _ = _layout_even_units(
+        list(text),
+        [size for _ in text],
+        max_height,
+        gap_cap=gap_cap,
+        min_gap=min_gap,
+    )
+    return offsets[-1] - offsets[0] if len(offsets) > 1 else None
+
+
+def _draw_vertical_english(page, text, center_x, target_height=None, area_top=410, area_bottom=940):
     text = re.sub(r"\s+", " ", str(text or "").strip()).upper()
     if not text:
         return
@@ -518,14 +562,16 @@ def _draw_vertical_english(page, text, center_x, area_top=410, area_bottom=940):
         (area_top + area_bottom) / 2,
         31,
         area_bottom - area_top,
+        target_height=target_height,
     )
 
 
 def _draw_department_pair(page, item):
-    _draw_vertical_english(page, item["en"], 211)
+    chinese_height = _vertical_chinese_reference_height(item["cn"])
+    _draw_vertical_english(page, item["en"], 211, target_height=chinese_height)
     _draw_vertical_chinese(page, item["cn"], 324)
     _draw_vertical_chinese(page, item["cn"], 538)
-    _draw_vertical_english(page, item["en"], 641)
+    _draw_vertical_english(page, item["en"], 641, target_height=chinese_height)
 
 
 def generate_department_pdf(file_bytes):
